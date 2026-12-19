@@ -10,10 +10,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check SDK & files
+
+      - name: Install Geode CLI
         run: |
-          ls -la
-          ls -la src
-          echo "ANDROID_HOME=${ANDROID_HOME:-}"
-          ls -la "${ANDROID_HOME:-/usr/local/lib/android/sdk}/ndk" 2>/dev/null || true
-          
+          curl -sSL https://github.com/geode-sdk/cli/releases/latest/download/geode-cli-linux-x86_64 -o geode
+          chmod +x geode
+          sudo mv geode /usr/local/bin/geode
+          geode --version
+
+      - name: Check NDK & build
+        run: |
+          ls -la "${ANDROID_HOME:-/usr/local/lib/android/sdk}/ndk" || true
+          geode build --platform android64 || true
+
+      - name: Upload .geode artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-geode-mod
+          path: "**/*.geode"
+          if-no-files-found: warn
