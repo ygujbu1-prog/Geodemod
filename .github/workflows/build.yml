@@ -10,8 +10,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-      - name: Check project files
-        run: ls -la && ls -la src
-        
+      - name: Check SDK & files
+        run: |
+          ls -la
+          ls -la src
+          echo "ANDROID_HOME=${ANDROID_HOME:-}"
+          ls -la "${ANDROID_HOME:-/usr/local/lib/android/sdk}/ndk" 2>/dev/null || true
+          
