@@ -1,0 +1,18 @@
+{
+	"geode": "v4.0.0",
+	"gd": {
+		"android": "2.2074"
+	},
+	"version": "v0.1.0",
+	"id": "example.android_opt_lite",
+	"name": "Android Opt Lite",
+	"developer": "You",
+	"description": "Basic settings skeleton for Android.",
+	"settings": {
+		"safe-mode": {
+			"name": "Safe Mode",
+			"type": "bool",
+			"default": false
+		}
+	}
+}
