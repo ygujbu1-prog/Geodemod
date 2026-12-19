@@ -10,9 +10,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: android-actions/setup-android@v3
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
         with:
-          ndk-version: "26.1.10909125"
+          accept-android-sdk-licenses: "true"
       - name: Check project files
         run: ls -la && ls -la src
-        
