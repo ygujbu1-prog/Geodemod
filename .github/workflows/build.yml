@@ -26,9 +26,10 @@ jobs:
       - name: Setup Geode SDK
         run: |
           set -e
-          mkdir -p "$GEODE_SDK"
-          geode sdk install-binaries android || geode sdk install || true
-          ls -la "$GEODE_SDK" || true
+          rm -rf "$GEODE_SDK"
+          mkdir -p "$(dirname "$GEODE_SDK")"
+          git clone --depth 1 https://github.com/geode-sdk/geode.git "$GEODE_SDK"
+          ls -la "$GEODE_SDK/CMakeLists.txt"
 
       - name: Build for Android64
         run: geode build --platform android64
@@ -38,3 +39,4 @@ jobs:
         with:
           name: android-geode-mod
           path: "**/*.geode"
+          if-no-files-found: warn
