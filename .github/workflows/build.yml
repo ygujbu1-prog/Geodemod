@@ -12,6 +12,7 @@ jobs:
       image: silkeh/clang:19
     env:
       GEODE_SDK: /root/.local/share/Geode/sdk
+      ANDROID_NDK_ROOT: /root/android-ndk
     steps:
       - uses: actions/checkout@v4
 
@@ -26,6 +27,14 @@ jobs:
           mv "$CLI_BIN" /usr/local/bin/geode
           geode --version
 
+      - name: Install Android NDK
+        run: |
+          set -e
+          curl -sSL https://dl.google.com/android/repository/android-ndk-r27c-linux.zip -o ndk.zip
+          unzip -o -q ndk.zip -d /root/ndk-tmp
+          mv /root/ndk-tmp/android-ndk-* "$ANDROID_NDK_ROOT"
+          rm -rf ndk.zip /root/ndk-tmp
+
       - name: Setup Geode SDK
         run: |
           set -e
@@ -36,7 +45,7 @@ jobs:
       - name: Build for Android64
         run: |
           rm -rf build build-android64
-          geode build --platform android64
+          geode build --platform android64 --ndk "$ANDROID_NDK_ROOT"
 
       - name: Upload .geode artifact
         uses: actions/upload-artifact@v4
