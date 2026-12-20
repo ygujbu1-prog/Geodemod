@@ -12,6 +12,7 @@ jobs:
       image: silkeh/clang:19
     env:
       GEODE_SDK: /root/.local/share/Geode/sdk
+      GEODE_SDK_PATH: /root/.local/share/Geode/sdk
       ANDROID_NDK_ROOT: /root/android-ndk
       CC: clang
       CXX: clang++
@@ -28,7 +29,7 @@ jobs:
           chmod +x "$CLI_BIN"
           mv "$CLI_BIN" /usr/local/bin/geode
           geode --version
-          clang --version
+          geode sdk --help || true
 
       - name: Install Android NDK
         run: |
@@ -43,17 +44,7 @@ jobs:
           set -e
           rm -rf "$GEODE_SDK"
           mkdir -p "$(dirname "$GEODE_SDK")"
-
-          # Пытаемся взять последний релизный тег, чтобы совпали бинарники лоадера
-          TAG=$(git ls-remote --tags --refs --sort=-v:refname https://github.com/geode-sdk/geode.git | head -n 1 | awk -F/ '{print $NF}')
-          echo "SDK TAG=${TAG:-main}"
-          if [ -n "$TAG" ]; then
-            git clone --depth 1 --branch "$TAG" https://github.com/geode-sdk/geode.git "$GEODE_SDK" || git clone --depth 1 https://github.com/geode-sdk/geode.git "$GEODE_SDK"
-          else
-            git clone --depth 1 https://github.com/geode-sdk/geode.git "$GEODE_SDK"
-          fi
-
-          # Убираем жёсткую блокировку проверки Clang в CMakeLists.txt SDK
+          git clone --depth 1 https://github.com/geode-sdk/geode.git "$GEODE_SDK"
           python3 - <<'PY' || true
           from pathlib import Path
           p = Path("/root/.local/share/Geode/sdk/CMakeLists.txt")
@@ -65,21 +56,18 @@ jobs:
               ]
               p.write_text("\n".join(lines) + "\n", encoding="utf-8")
           PY
-
-          # Пробуем установить предсобранные бинарники под android64
-          geode sdk install-binaries --help || true
-          geode sdk install-binaries --platform android64 \
-            || geode sdk install-binaries android64 \
-            || geode sdk install-binaries \
-            || true
-
-          find "$GEODE_SDK" -maxdepth 4 -ls || true
+          geode sdk install-binaries --platform android64 || geode sdk install-binaries || true
+          find /root/.local/share/Geode -maxdepth 4 || true
 
       - name: Build for Android64
         run: |
           set -e
           rm -rf build build-android64
-          geode build --platform android64 --ndk "$ANDROID_NDK_ROOT"
+          if ! geode build --platform android64 --ndk "$ANDROID_NDK_ROOT"; then
+            echo "=== CMakeOutput.log ==="
+            cat build-android64/CMakeFiles/CMakeOutput.log 2>/dev/null || true
+            exit 1
+          fi
 
       - name: Upload .geode artifact
         uses: actions/upload-artifact@v4
