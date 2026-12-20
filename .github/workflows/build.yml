@@ -11,19 +11,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check CLI release assets
+      - name: Install Geode CLI
         run: |
-          curl -sSL https://api.github.com/repos/geode-sdk/cli/releases/latest -o release.json
-          grep -oE '"browser_download_url": *"[^"]+"' release.json | head -n 30
+          set -e
+          curl -sSL https://github.com/geode-sdk/cli/releases/download/v4.0.2/geode-cli-v4.0.2-linux.zip -o geode-cli.zip
+          unzip -o -q geode-cli.zip -d geode-bin
+          CLI_BIN=$(find geode-bin -type f | head -n 1)
+          chmod +x "$CLI_BIN"
+          sudo mv "$CLI_BIN" /usr/local/bin/geode
+          geode --version
 
-      - name: Check NDK
-        run: |
-          echo "ANDROID_HOME=${ANDROID_HOME:-}"
-          ls -la "${ANDROID_HOME:-/usr/local/lib/android/sdk}/ndk" || true
+      - name: Build for Android64
+        run: geode build --platform android64
 
-      - name: Upload project check
+      - name: Upload .geode artifact
         uses: actions/upload-artifact@v4
         with:
           name: android-geode-mod
           path: "**/*.geode"
-          if-no-files-found: warn
