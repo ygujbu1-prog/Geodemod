@@ -8,19 +8,22 @@ on:
 jobs:
   build-android:
     runs-on: ubuntu-latest
+    container:
+      image: silkeh/clang:19
     env:
-      GEODE_SDK: /home/runner/.local/share/Geode/sdk
+      GEODE_SDK: /root/.local/share/Geode/sdk
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Geode CLI
+      - name: Install Geode CLI & tools
         run: |
           set -e
+          apt-get update && apt-get install -y curl unzip git cmake ninja-build
           curl -sSL https://github.com/geode-sdk/cli/releases/download/v4.0.2/geode-cli-v4.0.2-linux.zip -o geode-cli.zip
           unzip -o -q geode-cli.zip -d geode-bin
           CLI_BIN=$(find geode-bin -type f | head -n 1)
           chmod +x "$CLI_BIN"
-          sudo mv "$CLI_BIN" /usr/local/bin/geode
+          mv "$CLI_BIN" /usr/local/bin/geode
           geode --version
 
       - name: Setup Geode SDK
@@ -28,13 +31,7 @@ jobs:
           set -e
           rm -rf "$GEODE_SDK"
           mkdir -p "$(dirname "$GEODE_SDK")"
-          TAG=$(git ls-remote --tags --refs --sort=-v:refname https://github.com/geode-sdk/geode.git | head -n 1 | awk -F/ '{print $NF}')
-          echo "Using SDK tag: ${TAG:-main}"
-          if [ -n "$TAG" ]; then
-            git clone --depth 1 --branch "$TAG" https://github.com/geode-sdk/geode.git "$GEODE_SDK"
-          else
-            git clone --depth 1 https://github.com/geode-sdk/geode.git "$GEODE_SDK"
-          fi
+          git clone --depth 1 https://github.com/geode-sdk/geode.git "$GEODE_SDK"
 
       - name: Build for Android64
         run: |
