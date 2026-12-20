@@ -8,6 +8,8 @@ on:
 jobs:
   build-android:
     runs-on: ubuntu-latest
+    env:
+      GEODE_SDK: /home/runner/.local/share/Geode/sdk
     steps:
       - uses: actions/checkout@v4
 
@@ -20,6 +22,13 @@ jobs:
           chmod +x "$CLI_BIN"
           sudo mv "$CLI_BIN" /usr/local/bin/geode
           geode --version
+
+      - name: Setup Geode SDK
+        run: |
+          set -e
+          mkdir -p "$GEODE_SDK"
+          geode sdk install-binaries android || geode sdk install || true
+          ls -la "$GEODE_SDK" || true
 
       - name: Build for Android64
         run: geode build --platform android64
