@@ -10,8 +10,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GEODE_SDK: /home/runner/.local/share/Geode/sdk
-      CMAKE_C_COMPILER_LAUNCHER: ccache
-      CMAKE_CXX_COMPILER_LAUNCHER: ccache
     steps:
       - uses: actions/checkout@v4
 
@@ -37,11 +35,10 @@ jobs:
           else
             git clone --depth 1 https://github.com/geode-sdk/geode.git "$GEODE_SDK"
           fi
-          grep -n -C 2 "Clang version is too old" "$GEODE_SDK/CMakeLists.txt" || true
 
       - name: Build for Android64
         run: |
-          geode sdk list || true
+          rm -rf build build-android64
           geode build --platform android64
 
       - name: Upload .geode artifact
