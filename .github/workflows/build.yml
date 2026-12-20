@@ -23,6 +23,19 @@ jobs:
           sudo mv "$CLI_BIN" /usr/local/bin/geode
           geode --version
 
+      - name: Install LLVM 19 (release)
+        run: |
+          set -e
+          TAG=$(curl -sSL https://api.github.com/repos/llvm/llvm-project/releases | grep -oE 'llvmorg-19\.[0-9]+\.[0-9]+' | head -n 1)
+          echo "TAG=${TAG:-none}"
+          test -n "$TAG"
+          URL="https://github.com/llvm/llvm-project/releases/download/${TAG}/LLVM-${TAG#llvmorg-}-Linux-X64.tar.xz"
+          curl -sSL "$URL" -o llvm19.tar.xz
+          sudo mkdir -p /opt/llvm19
+          sudo tar -xf llvm19.tar.xz -C /opt/llvm19 --strip-components=1
+          echo "/opt/llvm19/bin" >> "$GITHUB_PATH"
+          /opt/llvm19/bin/clang --version
+
       - name: Setup Geode SDK
         run: |
           set -e
