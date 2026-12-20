@@ -7,7 +7,7 @@ on:
 
 jobs:
   build-android:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       GEODE_SDK: /home/runner/.local/share/Geode/sdk
     steps:
@@ -23,22 +23,13 @@ jobs:
           sudo mv "$CLI_BIN" /usr/local/bin/geode
           geode --version
 
-      - name: Install LLVM 19 (release)
+      - name: Install Clang 19 & SDK
         run: |
           set -e
-          TAG=$(curl -sSL https://api.github.com/repos/llvm/llvm-project/releases | grep -oE 'llvmorg-19\.[0-9]+\.[0-9]+' | head -n 1)
-          echo "TAG=${TAG:-none}"
-          test -n "$TAG"
-          URL="https://github.com/llvm/llvm-project/releases/download/${TAG}/LLVM-${TAG#llvmorg-}-Linux-X64.tar.xz"
-          curl -sSL "$URL" -o llvm19.tar.xz
-          sudo mkdir -p /opt/llvm19
-          sudo tar -xf llvm19.tar.xz -C /opt/llvm19 --strip-components=1
-          echo "/opt/llvm19/bin" >> "$GITHUB_PATH"
-          /opt/llvm19/bin/clang --version
-
-      - name: Setup Geode SDK
-        run: |
-          set -e
+          sudo apt-get update
+          sudo apt-get install -y clang-19 lld-19 cmake ninja-build || true
+          sudo ln -sf /usr/bin/clang-19 /usr/bin/clang
+          sudo ln -sf /usr/bin/clang++-19 /usr/bin/clang++
           rm -rf "$GEODE_SDK"
           mkdir -p "$(dirname "$GEODE_SDK")"
           git clone --depth 1 https://github.com/geode-sdk/geode.git "$GEODE_SDK"
