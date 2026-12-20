@@ -59,15 +59,18 @@ jobs:
           geode sdk install-binaries --platform android64 || geode sdk install-binaries || true
           find /root/.local/share/Geode -maxdepth 4 || true
 
-      - name: Build for Android64
-        run: |
+            - name: Build for Android64
+         run: |
           set -e
           rm -rf build build-android64
           if ! geode build --platform android64 --ndk "$ANDROID_NDK_ROOT"; then
-            echo "=== CMakeOutput.log ==="
-            cat build-android64/CMakeFiles/CMakeOutput.log 2>/dev/null || true
+            echo "=== CMakeError.log ==="
+            cat build-android64/CMakeFiles/CMakeError.log 2>/dev/null || true
+            echo "=== CMakeOutput.log (tail) ==="
+            tail -n 120 build-android64/CMakeFiles/CMakeOutput.log 2>/dev/null || true
             exit 1
           fi
+          
 
       - name: Upload .geode artifact
         uses: actions/upload-artifact@v4
