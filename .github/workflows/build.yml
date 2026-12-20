@@ -15,20 +15,23 @@ jobs:
         run: |
           set -e
           curl -sSL https://api.github.com/repos/geode-sdk/cli/releases/latest -o release.json
-          ASSET_URL=$(grep -oE 'https://github\.com/geode-sdk/cli/releases/download/[^"]*(linux|x86_64|amd64)[^"]*' release.json | head -n 1)
-          echo "ASSET_URL=${ASSET_URL:-none}"
+          ASSET_URL=$(grep -oE 'https://github\.com/geode-sdk/cli/releases/download/[^"]*linux[^"]*(x86_64|amd64)[^"]*' release.json | head -n 1 || true)
           if [ -z "$ASSET_URL" ]; then
-            grep -oE '"name": *"[^"]+"' release.json | head -n 30
-            exit 1
+            ASSET_URL=$(grep -oE 'https://github\.com/geode-sdk/cli/releases/download/[^"]*linux[^"]*' release.json | head -n 1 || true)
           fi
+          echo "ASSET_URL=${ASSET_URL:-none}"
+          test -n "$ASSET_URL"
+
           curl -sSL "$ASSET_URL" -o geode-asset
-          file geode-asset
+          mkdir -p geode-cli-bin
           case "$ASSET_URL" in
-            *.tar.gz|*.tgz) tar -xzf geode-asset ;;
-            *.zip) unzip -q geode-asset ;;
-            *) cp geode-asset geode ;;
+            *.tar.gz|*.tgz) tar -xzf geode-asset -C geode-cli-bin ;;
+            *.zip) unzip -o -q geode-asset -d geode-cli-bin ;;
+            *) cp geode-asset geode-cli-bin/geode ;;
           esac
-          CLI_BIN=$(find . -maxdepth 3 -type f -name 'geode*' ! -name '*.*' | head -n 1)
+
+          CLI_BIN=$(find geode-cli-bin -type f \( -name 'geode' -o -name 'geode-cli*' \) | head -n 1 || true)
+          test -n "$CLI_BIN"
           chmod +x "$CLI_BIN"
           sudo mv "$CLI_BIN" /usr/local/bin/geode
           geode --version
