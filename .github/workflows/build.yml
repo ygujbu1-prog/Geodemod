@@ -13,9 +13,24 @@ jobs:
 
       - name: Install Geode CLI
         run: |
-          curl -sSL https://github.com/geode-sdk/cli/releases/latest/download/geode-cli-linux-x86_64 -o geode
-          chmod +x geode
-          sudo mv geode /usr/local/bin/geode
+          set -e
+          curl -sSL https://api.github.com/repos/geode-sdk/cli/releases/latest -o release.json
+          ASSET_URL=$(grep -oE 'https://github\.com/geode-sdk/cli/releases/download/[^"]*(linux|x86_64|amd64)[^"]*' release.json | head -n 1)
+          echo "ASSET_URL=${ASSET_URL:-none}"
+          if [ -z "$ASSET_URL" ]; then
+            grep -oE '"name": *"[^"]+"' release.json | head -n 30
+            exit 1
+          fi
+          curl -sSL "$ASSET_URL" -o geode-asset
+          file geode-asset
+          case "$ASSET_URL" in
+            *.tar.gz|*.tgz) tar -xzf geode-asset ;;
+            *.zip) unzip -q geode-asset ;;
+            *) cp geode-asset geode ;;
+          esac
+          CLI_BIN=$(find . -maxdepth 3 -type f -name 'geode*' ! -name '*.*' | head -n 1)
+          chmod +x "$CLI_BIN"
+          sudo mv "$CLI_BIN" /usr/local/bin/geode
           geode --version
 
       - name: Check NDK & build
