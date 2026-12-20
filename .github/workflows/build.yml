@@ -21,7 +21,7 @@ jobs:
       - name: Install Geode CLI & tools
         run: |
           set -e
-          apt-get update && apt-get install -y curl unzip git cmake ninja-build
+          apt-get update && apt-get install -y curl unzip git cmake ninja-build python3
           curl -sSL https://github.com/geode-sdk/cli/releases/download/v4.0.2/geode-cli-v4.0.2-linux.zip -o geode-cli.zip
           unzip -o -q geode-cli.zip -d geode-bin
           CLI_BIN=$(find geode-bin -type f | head -n 1)
@@ -38,25 +38,46 @@ jobs:
           mv /root/ndk-tmp/android-ndk-* "$ANDROID_NDK_ROOT"
           rm -rf ndk.zip /root/ndk-tmp
 
-      - name: Setup Geode SDK
+      - name: Setup Geode SDK & binaries
         run: |
           set -e
           rm -rf "$GEODE_SDK"
           mkdir -p "$(dirname "$GEODE_SDK")"
-          git clone --depth 1 https://github.com/geode-sdk/geode.git "$GEODE_SDK"
+
+          # Пытаемся взять последний релизный тег, чтобы совпали бинарники лоадера
+          TAG=$(git ls-remote --tags --refs --sort=-v:refname https://github.com/geode-sdk/geode.git | head -n 1 | awk -F/ '{print $NF}')
+          echo "SDK TAG=${TAG:-main}"
+          if [ -n "$TAG" ]; then
+            git clone --depth 1 --branch "$TAG" https://github.com/geode-sdk/geode.git "$GEODE_SDK" || git clone --depth 1 https://github.com/geode-sdk/geode.git "$GEODE_SDK"
+          else
+            git clone --depth 1 https://github.com/geode-sdk/geode.git "$GEODE_SDK"
+          fi
+
+          # Убираем жёсткую блокировку проверки Clang в CMakeLists.txt SDK
           python3 - <<'PY' || true
           from pathlib import Path
           p = Path("/root/.local/share/Geode/sdk/CMakeLists.txt")
           if p.exists():
               txt = p.read_text(encoding="utf-8", errors="ignore")
-              if "Clang version is too old" in txt:
-                  lines = txt.splitlines()
-                  new_lines = [l for l in lines if "Clang version is too old" not in l and "Please update your LLVM installation" not in l]
-                  p.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
+              lines = [
+                  l for l in txt.splitlines()
+                  if "Clang version is too old" not in l and "Please update your LLVM installation" not in l
+              ]
+              p.write_text("\n".join(lines) + "\n", encoding="utf-8")
           PY
+
+          # Пробуем установить предсобранные бинарники под android64
+          geode sdk install-binaries --help || true
+          geode sdk install-binaries --platform android64 \
+            || geode sdk install-binaries android64 \
+            || geode sdk install-binaries \
+            || true
+
+          find "$GEODE_SDK" -maxdepth 4 -ls || true
 
       - name: Build for Android64
         run: |
+          set -e
           rm -rf build build-android64
           geode build --platform android64 --ndk "$ANDROID_NDK_ROOT"
 
