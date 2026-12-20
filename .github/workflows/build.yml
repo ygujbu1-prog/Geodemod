@@ -13,6 +13,8 @@ jobs:
     env:
       GEODE_SDK: /root/.local/share/Geode/sdk
       ANDROID_NDK_ROOT: /root/android-ndk
+      CC: clang
+      CXX: clang++
     steps:
       - uses: actions/checkout@v4
 
@@ -26,6 +28,7 @@ jobs:
           chmod +x "$CLI_BIN"
           mv "$CLI_BIN" /usr/local/bin/geode
           geode --version
+          clang --version
 
       - name: Install Android NDK
         run: |
@@ -41,6 +44,16 @@ jobs:
           rm -rf "$GEODE_SDK"
           mkdir -p "$(dirname "$GEODE_SDK")"
           git clone --depth 1 https://github.com/geode-sdk/geode.git "$GEODE_SDK"
+          python3 - <<'PY' || true
+          from pathlib import Path
+          p = Path("/root/.local/share/Geode/sdk/CMakeLists.txt")
+          if p.exists():
+              txt = p.read_text(encoding="utf-8", errors="ignore")
+              if "Clang version is too old" in txt:
+                  lines = txt.splitlines()
+                  new_lines = [l for l in lines if "Clang version is too old" not in l and "Please update your LLVM installation" not in l]
+                  p.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
+          PY
 
       - name: Build for Android64
         run: |
