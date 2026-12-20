@@ -7,9 +7,11 @@ on:
 
 jobs:
   build-android:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     env:
       GEODE_SDK: /home/runner/.local/share/Geode/sdk
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
     steps:
       - uses: actions/checkout@v4
 
@@ -23,19 +25,24 @@ jobs:
           sudo mv "$CLI_BIN" /usr/local/bin/geode
           geode --version
 
-      - name: Install Clang 19 & SDK
+      - name: Setup Geode SDK
         run: |
           set -e
-          sudo apt-get update
-          sudo apt-get install -y clang-19 lld-19 cmake ninja-build || true
-          sudo ln -sf /usr/bin/clang-19 /usr/bin/clang
-          sudo ln -sf /usr/bin/clang++-19 /usr/bin/clang++
           rm -rf "$GEODE_SDK"
           mkdir -p "$(dirname "$GEODE_SDK")"
-          git clone --depth 1 https://github.com/geode-sdk/geode.git "$GEODE_SDK"
+          TAG=$(git ls-remote --tags --refs --sort=-v:refname https://github.com/geode-sdk/geode.git | head -n 1 | awk -F/ '{print $NF}')
+          echo "Using SDK tag: ${TAG:-main}"
+          if [ -n "$TAG" ]; then
+            git clone --depth 1 --branch "$TAG" https://github.com/geode-sdk/geode.git "$GEODE_SDK"
+          else
+            git clone --depth 1 https://github.com/geode-sdk/geode.git "$GEODE_SDK"
+          fi
+          grep -n -C 2 "Clang version is too old" "$GEODE_SDK/CMakeLists.txt" || true
 
       - name: Build for Android64
-        run: geode build --platform android64
+        run: |
+          geode sdk list || true
+          geode build --platform android64
 
       - name: Upload .geode artifact
         uses: actions/upload-artifact@v4
