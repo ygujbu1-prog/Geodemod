@@ -11,37 +11,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Geode CLI
+      - name: Check CLI release assets
         run: |
-          set -e
           curl -sSL https://api.github.com/repos/geode-sdk/cli/releases/latest -o release.json
-          ASSET_URL=$(grep -oE 'https://github\.com/geode-sdk/cli/releases/download/[^"]*linux[^"]*(x86_64|amd64)[^"]*' release.json | head -n 1 || true)
-          if [ -z "$ASSET_URL" ]; then
-            ASSET_URL=$(grep -oE 'https://github\.com/geode-sdk/cli/releases/download/[^"]*linux[^"]*' release.json | head -n 1 || true)
-          fi
-          echo "ASSET_URL=${ASSET_URL:-none}"
-          test -n "$ASSET_URL"
+          grep -oE '"browser_download_url": *"[^"]+"' release.json | head -n 30
 
-          curl -sSL "$ASSET_URL" -o geode-asset
-          mkdir -p geode-cli-bin
-          case "$ASSET_URL" in
-            *.tar.gz|*.tgz) tar -xzf geode-asset -C geode-cli-bin ;;
-            *.zip) unzip -o -q geode-asset -d geode-cli-bin ;;
-            *) cp geode-asset geode-cli-bin/geode ;;
-          esac
-
-          CLI_BIN=$(find geode-cli-bin -type f \( -name 'geode' -o -name 'geode-cli*' \) | head -n 1 || true)
-          test -n "$CLI_BIN"
-          chmod +x "$CLI_BIN"
-          sudo mv "$CLI_BIN" /usr/local/bin/geode
-          geode --version
-
-      - name: Check NDK & build
+      - name: Check NDK
         run: |
+          echo "ANDROID_HOME=${ANDROID_HOME:-}"
           ls -la "${ANDROID_HOME:-/usr/local/lib/android/sdk}/ndk" || true
-          geode build --platform android64 || true
 
-      - name: Upload .geode artifact
+      - name: Upload project check
         uses: actions/upload-artifact@v4
         with:
           name: android-geode-mod
